@@ -26,6 +26,7 @@
 | `LANGFLOW_SSRF_ALLOWED_HOSTS` | Хосты, доступные Langflow (SSRF-allowlist); сюда же добавляется хост LLM для Pr_29–Pr_31 (`llm` или внешний IP) | `llm,istp-embeddings,<IP>` |
 | `GITLAB_HOST` | IP/домен GitLab (SSH-доступ) | `localhost` (или `<server-ip>`) |
 | `GITLAB_ADMIN_TOKEN` | Root-токен GitLab API | `glpat-placeholder` (авто-выставляется `init_gitlab.sh`) |
+| `GRADE_CONCURRENCY` | Число параллельных CI-job'ов у Runner'а. **1** — рекомендовано: LLM-инференс последовательный, concurrency > 1 создаёт очередь на LLM и вызывает `grader timeout` | `1` |
 
 > Все пароли генерируются при запуске `setup.sh`. Просмотр после установки: `cat .env | grep -E "GITLAB_ROOT_PASSWORD|LECTURER_"`. Пароли Langflow — в `credentials.env` (`LANGFLOW_SUPERUSER_PASSWORD`).
 

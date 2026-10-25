@@ -47,6 +47,9 @@ grade:
     LLM_CI_BASE_URL: "<из .env>"
     LLM_CI_API_KEY: "<из .env>"
     LLM_CI_MODEL: "<из .env>"
+    # Бюджет одной практики на оценку (сек): потолок subprocess'а = LLM_TIMEOUT_S + 60.
+    # LLM-сервер последовательный, при медленном инференсе вызовы занимают минуты.
+    LLM_TIMEOUT_S: "900"
   before_script:
     - cd /
     - rm -rf /builds/${CI_PROJECT_PATH}

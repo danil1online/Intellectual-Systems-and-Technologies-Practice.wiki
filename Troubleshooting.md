@@ -81,6 +81,17 @@ curl -s -X POST -H "PRIVATE-TOKEN: $TOK" -H "Content-Type: application/json" \
 ```
 Form-данные (`--data "ref=main"` без Content-Type) отклоняются с 400: контроллер ожидает `pipeline[ref]`, который Rails оборачивает только для JSON.
 
+## Оценки 0 с feedback «grader timeout (Ns)»
+
+В логе job'а строка `⏱ grader timeout after Ns` — subprocess оценщика (`grade_md.py`/`grade_notebook.py`) не уложился в потолок `LLM_TIMEOUT_S + 60` секунд на практику.
+
+**Причины и исправления (по частоте):**
+1. **Параллельные job'а делят один LLM-сервер.** llama.cpp обрабатывает запросы по одному: при `concurrent > 1` каждый вызов встаёт в очередь другого job'а и занимает в 2+ раза больше времени. Фикс: `concurrent = 1` в `shared/data/runner-config/config.toml` (+ рестарт `gitlab-runner`) и `GRADE_CONCURRENCY=1` в `.env`.
+2. **Маленький бюджет `LLM_TIMEOUT_S`.** Переменная задаётся в variables job'а `.gitlab-ci.yml` (шаблон: `900`). При медленном инференсе (RAM-офлоад модели, длинные отчёты) поднять до `1800` скриптом `update_ci_llm_model.py` или правкой шаблона.
+3. **Медленный LLM-сервер.** Проверить нагрузку: `curl http://<LLM_IP>:<port>/v1/models` должен отвечать быстро; холодные запросы (первые после простоя) занимают минуты.
+
+**Важно:** timeout-оценка (score 0) **записывается в кэш Dashboard** и при следующем прогоне не пересчитается автоматически. Чтобы пересчитать такие практики — сменить `GRADER_VERSION` в `runner/scripts/grading_common.py`, пересобрать `istp-ci:latest` и перезапустить пайплайны (см. [CI-CD-Regrade](CI-CD-Regrade)).
+
 ## LLM не отвечает
 
 ```bash

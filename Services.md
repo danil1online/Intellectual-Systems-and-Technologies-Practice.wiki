@@ -77,8 +77,10 @@ GET  /v1/models
 Image: gitlab/gitlab-runner:alpine-v18.10.1
 Docker (job): istp-ci:latest   # собран из runner/Dockerfile.python310 (Python 3.10 + скрипты)
 Tags: istp-runner
-Concurrent: 2
+Concurrent: 1   # GRADE_CONCURRENCY в .env; LLM-инференс последовательный — см. ниже
 ```
+
+> **Почему concurrency = 1:** llama.cpp обрабатывает запросы по одному, поэтому два параллельных job'а не ускоряют инференс, а только создают очередь на LLM (каждый вызов в 2+ раза дольше → `grader timeout`). Последовательная обработка даёт каждому job'у полную пропускную способность модели.
 
 **Роль:** CI/CD runner для авто-оценки. Image job'а — `istp-ci:latest` (`auto_grade.py` + `grade_md.py` + `grade_notebook.py` + `grade_flow.py` уже внутри, `pip install` в job не требуется).
 
@@ -98,6 +100,9 @@ grade:
     LLM_CI_BASE_URL: "<из .env>"
     LLM_CI_API_KEY: "<из .env>"
     LLM_CI_MODEL: "<из .env>"
+    # Бюджет одной практики на оценку (сек): потолок subprocess'а = LLM_TIMEOUT_S + 60.
+    # LLM-сервер последовательный, при медленном инференсе вызовы занимают минуты.
+    LLM_TIMEOUT_S: "900"
   before_script:
     - cd /
     - rm -rf /builds/${CI_PROJECT_PATH}
